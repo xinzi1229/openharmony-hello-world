@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   issues: write
 
 jobs:
@@ -56,8 +56,18 @@ jobs:
             entry/build/**/outputs/**/*.hap
           if-no-files-found: warn
 
+      - name: Publish HAP to Release
+        if: success()
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: HarmonyOS Hello World - HAP
+          body: "Automated build from commit ${{ github.sha }} (unsigned HAP)"
+          files: entry/build/**/outputs/**/*.hap
+          make_latest: true
+
       - name: Publish log as issue
-        if: always()
+        if: failure()
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
