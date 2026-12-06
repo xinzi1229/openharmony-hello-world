@@ -30,7 +30,10 @@ jobs:
             echo "===== node ====="; node -v 2>&1
             echo "===== sdk root ====="; ls /opt/command-line-tools/sdk 2>&1
             echo "===== sdk default ====="; ls /opt/command-line-tools/sdk/default 2>&1
-            echo "===== sdk meta ====="; cat /opt/command-line-tools/sdk/default/openharmony/oh-uni-package.json 2>&1
+            echo "===== sdk-pkg ====="; cat /opt/command-line-tools/sdk/default/sdk-pkg.json 2>&1 | head -40
+            echo "===== openharmony dir ====="; ls /opt/command-line-tools/sdk/default/openharmony 2>&1
+            echo "===== ets pkg ====="; cat /opt/command-line-tools/sdk/default/openharmony/ets/oh-uni-package.json 2>&1
+            echo "===== hms dir ====="; ls /opt/command-line-tools/sdk/default/hms 2>&1
           } 2>&1 | tee -a "$LOG"
 
       - name: Build HAP
