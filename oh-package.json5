@@ -1,6 +1,7 @@
 {
+  "modelVersion": "26.0.1",
   "name": "helloworld",
   "version": "1.0.0",
-  "description": "Minimal Hello World for OpenHarmony",
+  "description": "Minimal Hello World for HarmonyOS",
   "dependencies": {}
 }
