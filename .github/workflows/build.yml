@@ -6,7 +6,8 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
+  issues: write
 
 jobs:
   build:
@@ -24,20 +25,17 @@ jobs:
         run: |
           set +e
           {
-            echo "===== whoami ====="; whoami; pwd
-            echo "===== hvigorw ====="; hvigorw -v 2>&1 | head -8
-            echo "===== ohpm ====="; ohpm -v 2>&1 | head -5
+            echo "===== hvigorw -v ====="; hvigorw -v 2>&1 | head -10
+            echo "===== ohpm -v ====="; ohpm -v 2>&1 | head -5
             echo "===== node ====="; node -v 2>&1
-            echo "===== java ====="; java -version 2>&1 | head -3
             echo "===== sdk root ====="; ls /opt/command-line-tools/sdk 2>&1
             echo "===== sdk default ====="; ls /opt/command-line-tools/sdk/default 2>&1
             echo "===== sdk meta ====="; cat /opt/command-line-tools/sdk/default/openharmony/oh-uni-package.json 2>&1
-            echo "===== cli bin ====="; ls /opt/command-line-tools/bin 2>&1
           } 2>&1 | tee -a "$LOG"
 
       - name: Build HAP
         run: |
-          set +e
+          set -o pipefail
           {
             echo "===== ohpm install ====="
             ohpm install 2>&1
@@ -45,14 +43,26 @@ jobs:
             hvigorw assembleHap --no-daemon 2>&1
           } | tee -a "$LOG"
 
-      - name: Publish log to ci-log branch
+      - name: Upload HAP Artifact
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: openharmony-hello-world-hap
+          path: |
+            entry/build/default/outputs/default/*.hap
+            entry/build/**/outputs/**/*.hap
+          if-no-files-found: warn
+
+      - name: Publish log as issue
         if: always()
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          set +e
-          cp "$LOG" ci-log.txt
-          git config user.name "ci-bot"
-          git config user.email "ci-bot@users.noreply.github.com"
-          git checkout -B ci-log
-          git add -f ci-log.txt
-          git commit -m "ci log $(date -u +%H%M%S)"
-          git push -f origin ci-log
+          node -e '
+          const fs=require("fs"),https=require("https");
+          const log=fs.existsSync(process.env.LOG)?fs.readFileSync(process.env.LOG,"utf8"):"(no log)";
+          const body=JSON.stringify({title:"ci-log "+process.env.GITHUB_SHA.slice(0,7),body:log.slice(-60000)});
+          const req=https.request({hostname:"api.github.com",path:"/repos/"+process.env.GITHUB_REPOSITORY+"/issues",method:"POST",headers:{"Authorization":"Bearer "+process.env.TOKEN,"User-Agent":"ci-bot","Accept":"application/vnd.github+json","Content-Type":"application/json","Content-Length":Buffer.byteLength(body)}},r=>{console.log("issue status",r.statusCode);r.resume();});
+          req.on("error",e=>console.log("issue err",e.message));
+          req.end(body);
+          '
