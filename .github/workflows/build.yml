@@ -1,0 +1,27 @@
+name: Build OpenHarmony HAP
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/openharmony-sig/ohos-builder:latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Build HAP
+        run: |
+          ohpm install
+          hvigorw assembleHap --no-daemon
+
+      - name: Upload HAP Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: openharmony-hello-world-hap
+          path: entry/build/default/outputs/default/*.hap
